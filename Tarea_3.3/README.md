@@ -1,55 +1,87 @@
-# Tarea 3.3 - RAID 1, NAS y colas de impresión
+# Tarea 3.3 — RAID, recursos compartidos e impresión
 
-Este paquete demuestra una solución Linux para almacenamiento redundante y publicación de archivos e impresoras. El modo de prueba simula la operación; no necesita discos, no monta sistemas y no instala servicios.
+Cada operación se ejecuta por separado dentro de la VM Ubuntu. No se usa un lanzador general. Los scripts que escriben discos, montan recursos, editan servicios o envían trabajos muestran primero lo que harán y no continúan sin la confirmación exacta que se indica en pantalla.
 
-## Estructura
+## 1. Crear el RAID 1
 
-- config/smb.conf: plantilla de un recurso Samba protegido por grupos.
-- config/exports: ejemplo NFS con root squash y una red de documentación reservada.
-- config/cupsd.conf: ejemplo CUPS que solo escucha en loopback hasta que el administrador lo adapte.
-- scripts/raid1_setup.sh: muestra por defecto el comando RAID; el modo real pide confirmación y valida dos discos vacíos.
-- scripts/raid1_mount.sh: muestra el montaje; en modo real solo monta un arreglo que ya tenga sistema de archivos.
-- scripts/raid1_status.sh: consulta mdadm en modo de solo lectura.
-- scripts/print_queues.sh: muestra las colas CUPS; configurar colas requiere confirmación explícita.
-- scripts/print_job.sh: asigna prioridad por trabajo; enviar a una impresora requiere confirmación explícita.
-- tests/test_tarea33.sh: verificaciones aisladas para modo de simulación.
-- logs/: ejemplos marcados como simulados, no eventos de hardware.
+~~~bash
+bash scripts/raid1_setup.sh
+~~~
 
-## Diseño
+Pregunta los dos discos y el nombre del arreglo. Crear el arreglo puede borrar datos de esos discos. Solo aplica si se escribe ERASE_DATA_ON_SELECTED_DEVICES y si los dispositivos pasan las validaciones; para la grabación puedes pulsar Enter y enseñar la simulación.
 
-Se usa RAID 1 con dos discos de capacidad igual. Cada escritura se replica en ambos miembros; el volumen tolera la pérdida de uno. RAID no reemplaza un respaldo. La NAS expone la carpeta solo a grupos autorizados, con NFS y Samba como plantillas alternativas. CUPS administra dos colas: normal y prioritaria. Las impresoras driverless IPP Everywhere se conectan por IPP/TCP 631; usa un modelo disponible de lpinfo -m para impresoras antiguas.
+## 2. Consultar el RAID
 
-## Pruebas seguras
+~~~bash
+bash scripts/raid1_status.sh
+~~~
 
-Desde Git Bash en Windows o Bash en Linux:
+Pregunta la ruta del arreglo y ejecuta mdadm --detail. Es una consulta de solo lectura.
 
-    bash -n scripts/raid1_setup.sh
-    bash -n scripts/raid1_mount.sh
-    bash -n scripts/raid1_status.sh
-    bash -n scripts/print_queues.sh
-    bash -n scripts/print_job.sh
-    bash tests/test_tarea33.sh
+## 3. Montar el RAID existente
 
-Las pruebas usan rutas ficticias en el modo por defecto y comandos simulados. No prueban discos físicos, red, CUPS real ni impresoras.
+~~~bash
+bash scripts/raid1_mount.sh
+~~~
 
-## Operación en un servidor de laboratorio Linux
+Pregunta el dispositivo y la carpeta de montaje. Para cambiar el estado del sistema requiere escribir MOUNT_EXISTING_ARRAY; Enter solo presenta el plan.
 
-1. Instalar mdadm, Samba, NFS server y CUPS en una máquina de laboratorio dedicada.
-2. Crear una copia de seguridad de los discos y elegir dos dispositivos vacíos. Confirmar con lsblk, findmnt y wipefs -n antes de continuar.
-3. Crear el grupo compartido y agregar solo a los usuarios autorizados: sudo groupadd -f unidad3_compartido y sudo usermod -aG unidad3_compartido USUARIO. Configurar la contraseña Samba del usuario con sudo smbpasswd -a USUARIO. La carpeta compartida se crea después de montar el RAID.
-4. Revisar config/smb.conf, config/exports y config/cupsd.conf; reemplazar grupos, rutas e IP reservada por valores reales de la red autorizada.
-5. Crear el arreglo con scripts/raid1_setup.sh --apply --device1 /dev/sdb --device2 /dev/sdc --confirm ERASE_DATA_ON_SELECTED_DEVICES. El comando elimina estructuras previas; nunca usarlo con discos que contengan información.
-6. Revisar el arreglo con scripts/raid1_status.sh. Solo en los discos virtuales vacíos del laboratorio, crear un sistema de archivos con sudo mkfs.ext4 /dev/md/unidad3. Elegir un punto de montaje nuevo que todavía no exista y después ejecutar scripts/raid1_mount.sh --apply --device /dev/md/unidad3 --mountpoint /srv/raid1 --confirm MOUNT_EXISTING_ARRAY. mkfs.ext4 borra lo que hubiera en el dispositivo seleccionado.
-7. Después del montaje, crear la carpeta compartida con sudo install -d -o root -g unidad3_compartido -m 2770 /srv/raid1/compartido. Así queda dentro del volumen RAID y no se oculta al montarlo.
-8. Aplicar Samba/NFS/CUPS siguiendo las configuraciones. El ejemplo CUPS escucha solo en localhost; habilitar clientes LAN únicamente después de definir una subred privada concreta.
-9. Simular el fallo en una VM o discos virtuales desechables, verificar el estado degradado, reemplazar un miembro y observar la reconstrucción. No desconectar físicamente un disco de producción.
+## 4. Configurar la carpeta Samba en el servidor
 
-## Configuración de colas
+~~~bash
+bash scripts/configurar_samba.sh
+~~~
 
-La plantilla crea dos colas de ejemplo: aula_normal y aula_prioridad. print_job.sh usa prioridad 40 para trabajos normales y 80 para urgentes. El ejemplo de IP 192.0.2.44 pertenece a un bloque reservado para documentación. Sustituirlo por la dirección de una impresora de laboratorio antes de ejecutar --apply.
+Pregunta el nombre del recurso, una ruta dentro de /srv/raid1, el grupo Linux autorizado y el rango IPv4 de la LAN. Deshabilita invitados, limita usuarios y clientes de red, prepara permisos de grupo 2770 y valida una copia temporal de smb.conf con testparm. Para aplicar exige APLICAR_SAMBA y sudo; guarda una copia previa y revierte la configuración si no puede recargar smbd.
 
-CUPS acepta prioridades por trabajo del 1 al 100; 100 es la más alta. print_job.sh valida el rango antes de enviar un archivo. La prioridad ordena trabajos pendientes, pero no interrumpe una página que ya se está imprimiendo. Compartir una impresora permite enviar trabajos desde la LAN, por lo que el archivo cupsd.conf mantiene el acceso remoto desactivado hasta que se configure un rango autorizado.
+## 5. Montar Samba en un cliente Ubuntu
 
-## Evidencia
+~~~bash
+bash scripts/montar_samba.sh
+~~~
 
-Los registros de degradación y reconstrucción incluidos son simulados para la práctica. No indican una operación observada en discos. El resultado de test_tarea33.sh confirma el comportamiento del modo seguro y la ausencia de invocación de comandos de sistema durante la simulación.
+Pregunta IP, recurso, nueva carpeta local y cuenta. Si confirmas con MONTAR_SAMBA_SHARE y sudo, solicita la contraseña sin mostrarla, la guarda temporalmente con permisos privados y la elimina después del intento. La contraseña nunca se guarda en el proyecto.
+
+## 6. Permitir impresión CUPS desde la LAN
+
+~~~bash
+bash scripts/configurar_cups_red.sh
+~~~
+
+Pregunta la IPv4 del servidor y la subred autorizada. Prepara escucha IPP en la interfaz indicada, activa la publicación de las colas y restringe el acceso al rango escrito; la administración remota queda cerrada. Antes de reemplazar cupsd.conf, comprueba la sintaxis y conserva un respaldo. Para aplicar requiere APLICAR_CUPS_RED y sudo.
+
+## 7. Crear o actualizar las colas de impresión
+
+~~~bash
+bash scripts/print_queues.sh
+~~~
+
+Pregunta la IP real de la impresora y presenta dos colas: aula_normal y aula_prioridad. La cola prioritaria usa la prioridad configurada para el trabajo; para cambiar CUPS exige CHANGE_CUPS_QUEUES y sudo.
+
+## 8. Enviar un archivo a una cola
+
+~~~bash
+bash scripts/print_job.sh
+~~~
+
+Pregunta la cola, la prioridad de 1 a 100 y la ruta del archivo. Primero enseña el comando lp. Solo envía el trabajo al escribir SEND_FILE_TO_PRINTER.
+
+## Pruebas aisladas
+
+~~~bash
+bash tests/test_interactive.sh
+bash tests/test_tarea33.sh
+~~~
+
+Las pruebas usan comandos falsos para comprobar los planes interactivos y las validaciones. No crean arreglos, no montan recursos reales, no cambian CUPS ni envían trabajos.
+
+## Secuencia para la práctica en Ubuntu
+
+1. Usa dos discos virtuales vacíos y confirma con cuidado sus nombres antes de crear el RAID.
+2. Consulta el estado; monta el arreglo en /srv/raid1.
+3. Configura Samba sobre esa carpeta y agrega usuarios de práctica al grupo indicado.
+4. Si demostrarás acceso desde otra VM, ejecuta el script de montaje Samba en esa VM.
+5. Conecta una impresora real o impresora de laboratorio antes de configurar sus colas.
+6. Habilita CUPS en la LAN antes de enviar una página de prueba desde otro equipo.
+
+Las operaciones con discos y servicios no se ejecutan en Windows. Se aplican solo dentro de la VM Ubuntu después de revisar la simulación.

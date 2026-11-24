@@ -28,6 +28,46 @@ restore_archive=''
 target_dir=''
 force=0
 
+if [[ $# -eq 0 ]]; then
+    printf '%s\n' '[MODO INTERACTIVO] Respaldo o restauración de archivos de práctica.'
+    read -r -p 'Elige 1 para respaldo o 2 para restauración [1]: ' operation || operation=''
+    [[ -n "$operation" ]] || operation='1'
+    case "$operation" in
+        1)
+            read -r -p 'Carpeta de origen: ' source_dir || source_dir=''
+            read -r -p 'Carpeta de respaldos: ' destination || destination=''
+            read -r -p 'Archivo de estado incremental [se guarda dentro del destino]: ' state_file || state_file=''
+            read -r -p 'Modo full o incremental [full]: ' mode || mode=''
+            read -r -p 'Destino secundario ya montado (opcional; Enter para omitir): ' secondary || secondary=''
+            [[ -n "$mode" ]] || mode='full'
+            if [[ -z "$state_file" && -n "$destination" ]]; then state_file="$destination/.backup-state.snar"; fi
+            [[ "$mode" == 'full' || "$mode" == 'incremental' ]] || fail 'El modo debe ser full o incremental.'
+            secondary_display=$secondary
+            [[ -n "$secondary_display" ]] || secondary_display='omitido'
+            printf '[PLAN] Respaldo %s: origen=%s; destino=%s; estado=%s; secundario=%s\n' "$mode" "$source_dir" "$destination" "$state_file" "$secondary_display"
+            read -r -p 'Para ejecutar en las rutas indicadas escribe EJECUTAR_RESPALDO; Enter solo simula: ' confirmation || confirmation=''
+            if [[ "$confirmation" != 'EJECUTAR_RESPALDO' ]]; then
+                printf '%s\n' '[SIMULACIÓN] No se creó ninguna carpeta ni archivo de respaldo.'
+                exit 0
+            fi
+            set -- --source "$source_dir" --destination "$destination" --state "$state_file" --mode "$mode"
+            [[ -z "$secondary" ]] || set -- "$@" --secondary "$secondary"
+            ;;
+        2)
+            read -r -p 'Archivo .tar.gz que deseas restaurar: ' restore_archive || restore_archive=''
+            read -r -p 'Carpeta vacía o de laboratorio donde restaurar: ' target_dir || target_dir=''
+            printf '[PLAN] Restaurar %s dentro de %s. La restauración puede reemplazar archivos existentes.\n' "$restore_archive" "$target_dir"
+            read -r -p 'Para confirmar la restauración escribe RESTAURAR_RESPALDO; Enter solo simula: ' confirmation || confirmation=''
+            if [[ "$confirmation" != 'RESTAURAR_RESPALDO' ]]; then
+                printf '%s\n' '[SIMULACIÓN] No se extrajo ningún archivo.'
+                exit 0
+            fi
+            set -- --restore "$restore_archive" --target "$target_dir" --force
+            ;;
+        *) fail 'Elige 1 para respaldo o 2 para restauración.' ;;
+    esac
+fi
+
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --source) need_value "$@"; source_dir="$2"; shift 2 ;;
@@ -90,6 +130,7 @@ fi
 state_file=$(realpath -m -- "$state_file")
 case "$state_file" in "$source_real"/*) fail "El estado no puede guardarse dentro del origen." ;; esac
 [[ "$state_file" != "$source_real" ]] || fail "El estado no puede reemplazar el origen."
+printf '[PASO 1/3] Rutas validadas; preparando directorios y registro.\n'
 mkdir -p -- "$destination"
 destination_real=$(realpath -e -- "$destination") || fail "No se pudo resolver el destino después de crearlo."
 mkdir -p -- "$(dirname -- "$state_file")"
@@ -122,6 +163,7 @@ else
     : > "$tmp_state"
 fi
 
+printf '[PASO 2/3] Creando y comprimiendo el archivo de respaldo.\n'
 tar --create --gzip --file="$tmp_archive" --listed-incremental="$tmp_state" \
     --directory="$source_real" . || fail "GNU tar no pudo crear el archivo."
 IFS=' ' read -r archive_hash _ <<< "$(sha256sum -- "$tmp_archive")"

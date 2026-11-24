@@ -1,0 +1,21 @@
+# backup.conf.example: plantilla de variables para respaldo automatizado
+# Adaptar rutas antes de usar en cron o entornos de produccion
+
+# Ruta de origen de los datos compartidos
+BACKUP_SOURCE="/srv/compartido"
+
+# Directorio local de almacenamiento de respaldos y sumas SHA-256
+BACKUP_DESTINATION="/var/backups/tarea32"
+
+# Archivo de estado para respaldos incrementales con GNU tar
+BACKUP_STATE_FILE="/var/backups/tarea32/.backup-state.snar"
+
+# Modo de ejecucion: full | incremental
+BACKUP_MODE="incremental"
+
+# Directorio secundario ya montado (volumen externo, NFS, USB)
+# Dejar vacio si no se utiliza medio secundario
+BACKUP_SECONDARY="/mnt/respaldo_secundario"
+
+# Retencion objetivo en dias (politica: 4 semanas)
+RETENTION_DAYS=28

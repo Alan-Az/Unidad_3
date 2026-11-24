@@ -11,6 +11,22 @@ fail() {
     exit 2
 }
 
+if [ "$#" -eq 0 ]; then
+    printf '%s\n' '[PASO 1/3] Datos del arreglo y del punto de montaje'
+    read -r -p 'Arreglo RAID con sistema de archivos [/dev/md/unidad3]: ' device_input || device_input=''
+    read -r -p 'Punto de montaje nuevo [/srv/raid1]: ' mount_input || mount_input=''
+    [ -n "$device_input" ] && device="$device_input"
+    [ -n "$mount_input" ] && mountpoint="$mount_input"
+    printf '[PLAN] Montar %s en %s.\n' "$device" "$mountpoint"
+    read -r -p 'Para montar escribe MOUNT_EXISTING_ARRAY; Enter solo muestra la simulación: ' confirm || confirm=''
+    if [ "$confirm" != 'MOUNT_EXISTING_ARRAY' ]; then
+        printf '%s\n' '[SIMULACIÓN] No se montó ningún sistema de archivos.'
+        printf 'mount %s %s\n' "$device" "$mountpoint"
+        exit 0
+    fi
+    apply='yes'
+fi
+
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --device) [ "$#" -ge 2 ] || fail 'Falta el dispositivo'; device="$2"; shift 2 ;;
@@ -22,7 +38,7 @@ while [ "$#" -gt 0 ]; do
     esac
 done
 
-case "$device" in /dev/md/*) ;; *) fail 'El origen debe estar bajo /dev/md' ;; esac
+[[ "$device" =~ ^/dev/md/[A-Za-z0-9_-][A-Za-z0-9_.-]*$ ]] || fail 'El origen debe identificar directamente un arreglo bajo /dev/md.'
 case "$mountpoint" in /*) ;; *) fail 'El punto de montaje debe ser una ruta absoluta' ;; esac
 [ "$mountpoint" != '/' ] || fail 'No se permite usar la raíz como punto de montaje'
 

@@ -16,6 +16,26 @@ fail() {
     exit 2
 }
 
+if [ "$#" -eq 0 ]; then
+    printf '%s\n' '[PASO 1/3] Datos de los dos discos virtuales'
+    read -r -p 'Primer disco vacío (ejemplo /dev/sdb): ' device1 || device1=''
+    read -r -p 'Segundo disco vacío (ejemplo /dev/sdc): ' device2 || device2=''
+    read -r -p 'Nombre del arreglo [/dev/md/unidad3]: ' array_input || array_input=''
+    [ -n "$array_input" ] && array="$array_input"
+    [ -n "$device1" ] || fail 'Debes indicar el primer disco.'
+    [ -n "$device2" ] || fail 'Debes indicar el segundo disco.'
+    [ "$device1" != "$device2" ] || fail 'Los dos miembros deben ser dispositivos distintos.'
+    printf '[PLAN] Se propone RAID 1: arreglo=%s; miembros=%s y %s.\n' "$array" "$device1" "$device2"
+    printf '%s\n' 'La creación escribe metadatos RAID en ambos discos. No uses discos con datos.'
+    read -r -p 'Para continuar escribe ERASE_DATA_ON_SELECTED_DEVICES; Enter solo muestra la simulación: ' confirm || confirm=''
+    if [ "$confirm" != 'ERASE_DATA_ON_SELECTED_DEVICES' ]; then
+        printf '%s\n' '[SIMULACIÓN] No se llamó mdadm ni se modificaron discos.'
+        printf 'mdadm --create %s --metadata=1.2 --level=1 --raid-devices=2 %s %s\n' "$array" "$device1" "$device2"
+        exit 0
+    fi
+    apply='yes'
+fi
+
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --device1) [ "$#" -ge 2 ] || fail 'Falta el disco 1'; device1="$2"; shift 2 ;;

@@ -1,0 +1,5 @@
+# /etc/fstab: plantilla de ejemplo para cuotas y ACLs POSIX en ext4
+# Reemplazar UUID con el identificador real obtenido mediante 'blkid'
+#
+# <dispositivo / UUID>                   <punto_montaje>   <tipo>  <opciones>                      <dump> <pass>
+UUID=12345678-1234-1234-1234-123456789abc /srv/compartido    ext4    defaults,usrquota,grpquota,acl  0      2

@@ -1,227 +1,159 @@
-# Guion detallado de grabación — Tarea 3.3
+# Guion de grabación paso a paso — Tarea 3.3
 
-## Qué vas a mostrar
+## Objetivo del video
 
-Este video corresponde únicamente a Tarea 3.3. La Tarea 3.1 ya está hecha y no se toca; Tarea 3.2 tiene su propio guion. En Ubuntu muestra primero la explicación y las simulaciones seguras de los scripts. La carpeta actual no contiene evidencia de un RAID real degradado/reconstruido ni una impresión de red real: los logs incluidos son ejemplos marcados como simulación. No presentes esos ejemplos como operaciones que sí ocurrieron.
+Este es un video independiente para Tarea 3.3. La Tarea 3.1 ya está hecha. Graba dentro de Ubuntu y coloca la cámara en la esquina inferior derecha. Mantén visibles los números de línea en el editor. Para cada punto, explica el bloque del código, ejecuta solo ese script, responde las preguntas que aparecen y comenta el resultado en pantalla.
 
-Graba toda la pantalla con OBS o equivalente. Deja la cámara en la esquina inferior derecha, sin cubrir editor ni terminal. Amplía el texto. Para resaltar código, arrastra el mouse por el margen de números desde la línea indicada hasta la última línea indicada; no escribas dentro del archivo mientras explicas.
+Duración sugerida: 12–16 minutos.
 
-~~~text
-Duración sugerida: 10 a 14 minutos
-Entorno: máquina virtual Ubuntu
-Modo de esta demostración: simulación y pruebas aisladas
-Nunca añadas --apply a los comandos de simulación
-~~~
+## Preparación de Ubuntu
 
-No crees una carpeta llamada Linux. Abre en Ubuntu la carpeta Tarea_3.3 copiada a tu carpeta personal o compartida con la VM. Windows C:\Dev\Rriojas\Unidad_3 no es una ruta que Bash Ubuntu pueda abrir sin una carpeta compartida configurada.
-
-## Antes de grabar: confirma que estás en el proyecto correcto
-
-Abre la Terminal de Ubuntu y escribe:
+Abre Terminal dentro de la carpeta Tarea_3.3 de la VM:
 
 ~~~bash
 cd ~/Unidad_3/Tarea_3.3
 pwd
-printf '%s\n' config docs logs scripts tests README.md
 ~~~
 
-Si guardaste Unidad_3 en otra ruta, cambia el primer comando por esa ubicación real. pwd debe terminar en Tarea_3.3. Si cd muestra error, localiza la carpeta de la VM antes de seguir. En el editor, expande config, docs, logs, scripts y tests.
+Di: “Esta actividad trabaja con discos virtuales, una carpeta de red y colas CUPS. Los scripts están separados para que cada paso se ejecute de manera independiente. La confirmación vacía muestra el plan sin realizar cambios.”
 
-Di: “Estoy dentro de Tarea 3.3 en mi máquina virtual Ubuntu. El proyecto contiene plantillas de red e impresión, scripts, pruebas aisladas, reportes y logs de ejemplo. Primero explicaré qué hace cada parte y después ejecutaré las simulaciones, que no modifican discos ni envían trabajos a una impresora.”
+No escribas comandos para construir carpetas temporales o editar archivos de configuración manualmente. Cada demostración se inicia con el script del punto.
 
-## Escena 1 — explica para qué existe cada carpeta
+## Escena 1 — explica el RAID 1 antes de seleccionar discos
 
-En el explorador de archivos del editor, señala cada carpeta y di:
+Abre scripts/raid1_setup.sh.
 
-- config/: “Aquí están las plantillas de Samba, NFS y CUPS. Describen una configuración, pero no la instalan ni la aplican por sí solas.”
-- docs/: “Aquí está el reporte y el manual técnico. Reúnen el diseño, los límites de la prueba y la evidencia.”
-- logs/: “Aquí se guardan ejemplos de degradación y reconstrucción. El propio proyecto los marca como simulados; no son registros obtenidos al desconectar discos.”
-- scripts/: “Aquí están los cinco programas Bash: creación y montaje de RAID, consulta de estado, configuración de colas y envío de trabajos.”
-- tests/: “Aquí hay una prueba aislada. Crea herramientas falsas en un directorio temporal para verificar la simulación sin cambiar servicios reales.”
+- Selecciona las líneas 20–31. Di: “El programa solicita dos discos y el nombre del arreglo. RAID 1 refleja los mismos datos en dos discos. Crear un arreglo escribe metadatos y puede borrar datos de las unidades elegidas; por eso se pide una frase de confirmación exacta.”
+- Selecciona las líneas 58–70. Di: “La simulación enseña el comando propuesto y se detiene. Si se fuera a practicar de verdad, aquí se requiere el token ERASE_DATA_ON_SELECTED_DEVICES y discos virtuales vacíos asignados expresamente a esta VM.”
+- Selecciona las líneas 79–96. Di: “Antes de iniciar el arreglo, se comprueba que sean dispositivos distintos, que existan y que no estén montados. Estas comprobaciones ayudan a detectar un objetivo incorrecto, pero no reemplazan revisar las unidades con la información de Ubuntu.”
 
-Luego di: “El diseño usa RAID 1: dos discos guardan una copia espejo, así que el arreglo puede seguir funcionando si uno falla. RAID no sustituye los respaldos. La capacidad útil se aproxima a la de un solo miembro.”
-
-## Escena 2 — recorre raid1_setup.sh
-
-Abre scripts/raid1_setup.sh y resalta estos rangos. Después de cada selección, di el texto sugerido.
-
-Selecciona líneas 1–17.
-
-Di: “La línea 1 indica que se use Bash. La línea 2 detiene el script ante errores y fallos de tuberías. Las variables guardan los dos discos, el nombre del arreglo y la confirmación. Por defecto apply vale no, de modo que el programa empieza en simulación. usage muestra las opciones; fail imprime el motivo de rechazo y termina.”
-
-Selecciona líneas 19–29.
-
-Di: “Este ciclo lee lo que escribo después del nombre del script. device1 y device2 reciben los discos; array cambia el nombre del RAID; apply solicita la rama real y confirm contiene la frase de confirmación. La ayuda explica el uso y cualquier parámetro desconocido se rechaza.”
-
-Selecciona líneas 31–41.
-
-Di: “Estas validaciones exigen dos discos diferentes, rutas explícitas dentro de /dev y un destino dentro de /dev/md. Evitan aceptar el mismo miembro dos veces o una ruta con forma inesperada.”
-
-Selecciona líneas 43–48.
-
-Di: “Este es el camino predeterminado que voy a probar. Imprime el comando mdadm que se planea usar, incluye el aviso de que no tocó discos y termina. No ejecuta mdadm porque no añadí --apply.”
-
-Selecciona líneas 50–75.
-
-Di: “El resto solo se alcanza si alguien habilita la aplicación real. Requiere confirmación explícita, privilegios de administrador y herramientas disponibles. Examina que cada dispositivo sea un disco completo, que no tenga firmas, particiones ni montajes, y que el nombre del arreglo todavía no exista. Al final sí ejecutaría mdadm --create. Por eso no usaré esta rama en la grabación.”
-
-En la terminal ejecuta el ejemplo seguro:
+En la terminal inicia el punto:
 
 ~~~bash
-bash scripts/raid1_setup.sh --device1 /dev/mock-a --device2 /dev/mock-b
+bash scripts/raid1_setup.sh
 ~~~
 
-Deja la salida visible y di: “Las rutas mock son ficticias. La salida marcada SIMULACIÓN muestra el plan, pero no creó un arreglo ni escribió metadatos en ningún disco.”
+Para mostrar el modo seguro, escribe nombres ficticios como /dev/disco-demo-a y /dev/disco-demo-b y pulsa Enter en la confirmación. Di: “La pantalla muestra el plan y confirma que no tocó ningún disco.” No uses nombres de discos reales ni escribas la confirmación de borrado en una demostración.
 
-## Escena 3 — recorre raid1_mount.sh y raid1_status.sh
+## Escena 2 — monta un arreglo existente
 
-Abre scripts/raid1_mount.sh. Resalta líneas 1–12 y di:
+Abre scripts/raid1_mount.sh.
 
-Di: “Aquí se define Bash, el comportamiento ante errores, el arreglo predeterminado, el punto de montaje y el modo seguro. La función fail presenta los errores. La simulación comienza activa y la confirmación está vacía.”
+- Selecciona las líneas 15–24. Di: “El script pregunta el dispositivo RAID y una nueva carpeta para montarlo. Antes de actuar, imprime el comando y solicita MOUNT_EXISTING_ARRAY.”
+- Selecciona las líneas 42–66. Di: “El bloque real exige sudo, revisa que el montaje sea una ruta absoluta, comprueba que no se esté usando ya y no permite ocultar archivos que existan dentro de la carpeta.”
 
-Resalta líneas 14–22 y di:
-
-Di: “Este ciclo interpreta dispositivo, punto de montaje, solicitud de aplicación y confirmación. Si falta un valor o llega una opción desconocida, el script se detiene con un mensaje.”
-
-Resalta líneas 24–33 y di:
-
-Di: “El script acepta como origen solo una ruta bajo /dev/md, requiere que el punto de montaje sea una ruta absoluta y evita usar la raíz del sistema. Sin --apply, imprime el comando mount planeado y aclara que primero deben existir el arreglo y su sistema de archivos.”
-
-Resalta líneas 35–48 y di:
-
-Di: “Esta es la rama de montaje real: requiere una confirmación, administrador, un dispositivo de bloque, un sistema de archivos ext4 o xfs y un punto de montaje libre. Si todo es válido, monta el arreglo. No actualiza fstab, así que el montaje no queda configurado para el próximo reinicio.”
-
-En la terminal ejecuta:
+Ejecuta:
 
 ~~~bash
-bash scripts/raid1_mount.sh --device /dev/md/mock --mountpoint /tmp/unidad3-demo
+bash scripts/raid1_mount.sh
 ~~~
 
-Di: “También es simulación. No existe aquí una orden de montaje activa; solo se muestra el plan para una ruta ficticia.”
+Deja los valores predeterminados o escribe un dispositivo ficticio y pulsa Enter en la confirmación. Di: “Solo estoy revisando el plan. En la práctica real se elegiría el RAID que ya tiene un sistema de archivos y un punto de montaje nuevo.”
 
-Abre scripts/raid1_status.sh y selecciona líneas 1–11. Di:
+## Escena 3 — consulta el estado RAID
 
-Di: “Este archivo es una consulta de estado. Acepta opcionalmente el nombre de un arreglo, verifica que la ruta esté bajo /dev/md, comprueba que exista mdadm y finalmente ejecuta mdadm --detail. Para ver un estado real debe existir un RAID real en esta VM. No lo ejecuto como si hubiera un arreglo cuando no lo hay; mostraré los logs de ejemplo claramente identificados como simulados.”
+Abre scripts/raid1_status.sh y selecciona las líneas 4–17. Di:
 
-## Escena 4 — recorre el script que configura colas CUPS
+“Este script pregunta la ruta del arreglo, valida que esté bajo /dev/md y ejecuta mdadm --detail. Es una consulta de solo lectura; no crea ni reconstruye discos.”
 
-Abre scripts/print_queues.sh.
+En Terminal escribe:
 
-Selecciona líneas 1–11 y di:
+~~~bash
+bash scripts/raid1_status.sh
+~~~
 
-Di: “El script usa Bash y se detiene ante errores. La IP predeterminada, 192.0.2.44, es una dirección reservada para documentación, no es una impresora. apply empieza en no. La función fail comunica errores y termina.”
+Escribe /dev/md/unidad3 si el arreglo de laboratorio ya existe. Muestra los dos dispositivos y el estado activo. Si no creaste el RAID, di que el comando necesita un arreglo real para producir ese estado; no presentes una simulación como si fuera un RAID activo.
 
-Selecciona líneas 13–25 y di:
+## Escena 4 — configura el recurso compartido Samba
 
-Di: “Este ciclo recibe la IP, el indicador apply y la confirmación. Después valida que la dirección tenga cuatro octetos entre 0 y 255. Si escribo una IP fuera de rango o una opción desconocida, no continúa.”
+Abre scripts/configurar_samba.sh.
 
-Selecciona líneas 27–33 y di:
+- Selecciona las líneas 13–27. Di: “El asistente pregunta nombre del recurso, ruta dentro de /srv/raid1, grupo Linux y subred autorizada. El recurso no admite invitados. Si pulso Enter en la última pregunta, solo se enseña la simulación.”
+- Selecciona las líneas 34–47. Di: “El script valida el nombre, la ruta y el rango IPv4. También resuelve enlaces simbólicos para impedir que una ruta bajo /srv/raid1 termine apuntando fuera del arreglo. Comprueba que el RAID esté montado y que el grupo exista.”
+- Selecciona las líneas 67–84. Di: “Primero crea una copia temporal del archivo y la valida con testparm. Después guarda el archivo activo, prepara los permisos del grupo y recarga smbd. Si la recarga falla, restaura el archivo previo.”
 
-Di: “Este es el modo que voy a mostrar. Presenta dos colas de ejemplo: aula_normal y aula_prioridad, usando IPP. Escribe la IP reservada en las órdenes que propone, avisa que es documentación y termina sin ejecutar lpadmin.”
+En Terminal ejecuta:
 
-Selecciona líneas 35–41 y di:
+~~~bash
+bash scripts/configurar_samba.sh
+~~~
 
-Di: “La rama real exige la frase de confirmación, permisos de administrador, una IP real que reemplace la reservada y el programa lpadmin instalado. Solo después crearía las colas. No activo esa rama en esta simulación.”
+Responde con la carpeta del RAID, un grupo existente y la subred de tu VM. Pulsa Enter en la confirmación. Di: “El recurso muestra nombre, ruta, grupo y rango permitidos. No se modificó Samba porque elegí simular.”
 
-En la terminal ejecuta:
+Para aplicar este punto en la VM, el RAID debe estar montado en /srv/raid1, el grupo debe existir y los usuarios de prueba deben tener cuenta Linux y Samba. Escribe APLICAR_SAMBA solo después de revisar el plan y el respaldo que conservará el script.
+
+## Escena 5 — conecta un cliente Ubuntu a Samba
+
+Abre scripts/montar_samba.sh.
+
+- Selecciona las líneas 12–30. Di: “El cliente pregunta la IP del servidor, nombre del recurso, carpeta local nueva y usuario. Si no se confirma, termina sin pedir la contraseña.”
+- Selecciona las líneas 34–48. Di: “Después de confirmar y comprobar permisos, lee la contraseña sin mostrarla, crea un archivo de credenciales temporal con permisos privados y prepara una carpeta nueva de montaje.”
+- Selecciona las líneas 50–59. Di: “mount.cifs conecta al servidor. Si falla, se limpia el directorio creado; si funciona, se elimina el archivo temporal de contraseña.”
+
+Ejecuta:
+
+~~~bash
+bash scripts/montar_samba.sh
+~~~
+
+Escribe la IP de la VM servidor, el recurso y un punto de montaje de laboratorio. Pulsa Enter en la confirmación. Di: “La simulación no solicita contraseña ni monta la carpeta. Para una conexión real, primero se aplica Samba en el servidor y luego se confirma este montaje en el cliente.”
+
+## Escena 6 — comparte la impresora por IPP y subred
+
+Abre scripts/configurar_cups_red.sh.
+
+- Selecciona las líneas 10–28. Di: “El script pregunta la dirección IPv4 del servidor y el rango CIDR autorizado. Muestra que abrirá el puerto IPP 631 para esa red, manteniendo cerrada la administración remota. La frase APLICAR_CUPS_RED es obligatoria para cambiar el servicio.”
+- Selecciona las líneas 41–66. Di: “Se genera una copia candidata del archivo cupsd.conf. El bloque de acceso permite localhost y el rango especificado; los demás equipos quedan fuera. También se activan la publicación y el uso compartido de impresoras.”
+- Selecciona las líneas 68–77. Di: “cupsd -t valida la sintaxis antes de reemplazar la configuración. El archivo anterior se respalda y, si systemctl no puede reiniciar CUPS, se restaura ese respaldo.”
+
+En Terminal inicia:
+
+~~~bash
+bash scripts/configurar_cups_red.sh
+~~~
+
+Escribe la IP real asignada a Ubuntu y el rango LAN que usará el laboratorio. Pulsa Enter en la confirmación. Di: “El plan quedó visible y CUPS no se cambió. El puerto no se deja abierto a cualquier red.”
+
+## Escena 7 — crea las colas y explica la prioridad
+
+Abre scripts/print_queues.sh y selecciona las líneas 1–30. Di:
+
+“El asistente pregunta la IP de la impresora y presenta dos colas: aula_normal y aula_prioridad. Usa el método IPP Everywhere, que no requiere descargar un controlador propietario para una impresora compatible. Antes de invocar lpadmin muestra el resultado esperado y pide CHANGE_CUPS_QUEUES.”
+
+Ejecuta:
 
 ~~~bash
 bash scripts/print_queues.sh
 ~~~
 
-Di: “La salida debe comenzar con SIMULACIÓN y mostrar las dos órdenes lpadmin previstas. Eso demuestra la lógica de presentación del script, no que CUPS tenga las colas instaladas.”
+Escribe la IP de la impresora de laboratorio y pulsa Enter en la confirmación. Di: “La simulación enseña los comandos de lpadmin sin modificar CUPS. En una instalación real se revisaría que la IP responda y que la impresora admita IPP Everywhere.”
 
-## Escena 5 — recorre print_job.sh y prueba una prioridad
+## Escena 8 — envía un archivo con prioridad elegida
 
-Abre scripts/print_job.sh. Selecciona líneas 1–13 y di:
+Abre scripts/print_job.sh.
 
-Di: “Estas líneas preparan Bash, los errores, la cola normal predeterminada, prioridad 40, el archivo vacío, el modo seguro y la función que informa fallos.”
+- Selecciona las líneas 1–31. Di: “El script pide la cola, la prioridad del trabajo de 1 a 100 y el archivo que se imprimirá. El número mayor tiene prioridad mayor dentro de la cola.”
+- Selecciona las líneas 52–60. Di: “Primero se presenta el comando lp con la cola, la prioridad y el archivo. Solo se envía si se escribe SEND_FILE_TO_PRINTER.”
 
-Selecciona líneas 15–30 y di:
-
-Di: “El ciclo recibe cola, prioridad y archivo. Luego limita las colas a aula_normal o aula_prioridad, valida que la prioridad sea un entero entre 1 y 100 y exige un archivo.”
-
-Selecciona líneas 32–36 y di:
-
-Di: “Sin --apply, el programa imprime el comando lp que se usaría y sale. No manda nada a CUPS.”
-
-Selecciona líneas 38–43 y di:
-
-Di: “La rama real requiere una confirmación exacta, que el archivo exista y no sea un enlace simbólico, y que lp esté instalado. Después enviaría el trabajo y se podría consultar con lpstat. No usaré esa opción en esta práctica.”
-
-Crea un archivo ficticio y simula una impresión prioritaria:
+Ejecuta:
 
 ~~~bash
-printf 'Documento ficticio para la demostracion.\n' > /tmp/tarea33-demo.txt
-bash scripts/print_job.sh --queue aula_prioridad --priority 80 --file /tmp/tarea33-demo.txt
+bash scripts/print_job.sh
 ~~~
 
-Di: “El comando muestra que elegiría la cola aula_prioridad con prioridad 80. La palabra SIMULACIÓN confirma que no envió el documento a una impresora.”
+Elige un archivo de texto de laboratorio, una cola y una prioridad; pulsa Enter en la confirmación. Di: “El comando se mostró, pero no envié nada. Para demostrar impresión real, tendría que confirmar en la VM conectada a la impresora y mostrar el trabajo en lpstat.”
 
-## Escena 6 — explica las plantillas Samba, NFS y CUPS
+## Escena 9 — ejecuta las pruebas sin tocar el equipo
 
-Abre config/smb.conf y recorre las líneas 1–21.
-
-- Selecciona 1–3 y di: “Los comentarios indican que habrá que reemplazar el grupo y los usuarios de ejemplo. global inicia las opciones generales del servicio Samba.”
-- Selecciona 4–10 y di: “Se elige un servidor independiente con autenticación por usuario, se bloquean invitados, se fija una versión mínima SMB y se define dónde guardar logs y su tamaño máximo.”
-- Selecciona 12–21 y di: “La sección unidad3 comparte /srv/raid1/compartido. Solo el grupo indicado puede usarla; se asigna ese grupo a nuevos archivos y se definen máscaras de archivo y directorio para mantener permisos compartidos. Es una plantilla, todavía no es una carpeta accesible por red.”
-
-Abre config/exports y selecciona sus líneas 1–3. Di:
-
-Di: “Este ejemplo NFS usa 192.0.2.0/24, una red reservada para documentación. La línea final exporta la carpeta con escritura sincronizada y root_squash para que el root remoto no conserve privilegios de root en el servidor. Antes de usar NFS en un laboratorio se debe reemplazar la red por la subred privada autorizada.”
-
-Abre config/cupsd.conf y recorre líneas 1–21.
-
-- Selecciona 1–5 y di: “El acceso remoto queda apagado: CUPS escucha en localhost, no anuncia impresoras y no comparte por defecto.”
-- Selecciona 6–13 y di: “Las rutas principales y de administración permiten acceso local solamente.”
-- Selecciona 14–21 y di: “La configuración administrativa requiere autenticación del grupo del sistema. Los comentarios prohíben abrir CUPS a cualquier dirección o exponer el puerto 631 a Internet. Para una impresora en red, primero se debe definir una subred privada y una regla limitada.”
-
-Di: “Estos archivos describen configuraciones. Editar o mostrar una plantilla no instala Samba, NFS o CUPS, ni demuestra que un cliente remoto pueda conectarse.”
-
-## Escena 7 — ejecuta el test_tarea33.sh y explica lo que comprueba
-
-Abre tests/test_tarea33.sh. Desplázate línea por línea; selecciona cada bloque y explica:
-
-- Líneas 1–18: “Calcula la raíz del proyecto, crea un directorio temporal y configura su limpieza automática. Las funciones fail y pass hacen legible cada resultado. El bucle ejecuta bash -n para verificar la sintaxis de los scripts.”
-- Líneas 20–34: “Crea versiones falsas de mdadm, mount, lpadmin y lp. Las llamadas se anotarían en un archivo de traza. Después verifica que la simulación de RAID solo imprima el plan y no llame a mdadm.”
-- Líneas 36–47: “Comprueba el montaje simulado, las dos colas CUPS y la impresión con prioridad 80. Las herramientas falsas permiten observar si se habrían llamado, sin operar sobre servicios reales.”
-- Líneas 49–62: “Para la rama de impresión confirmada usa lp falso y verifica que el registro contenga la cola, la prioridad y el archivo. No se envía realmente.”
-- Líneas 64–82: “Comprueba que se rechacen miembros RAID repetidos, discos ficticios en modo real, IPv4 fuera de rango y la IP reservada para documentación. Luego imprime el resultado y el temporal se elimina.”
-
-Vuelve a la raíz Tarea_3.3 en la terminal y ejecuta:
+En Terminal escribe:
 
 ~~~bash
-bash -n scripts/raid1_setup.sh && bash -n scripts/raid1_mount.sh && bash -n scripts/raid1_status.sh && bash -n scripts/print_queues.sh && bash -n scripts/print_job.sh
+bash tests/test_interactive.sh
 bash tests/test_tarea33.sh
 ~~~
 
-Deja toda la salida de la prueba visible. Di:
+Di: “Las pruebas sustituyen mdadm, mount y lp por comandos falsos y usan entradas de práctica. Verifican que los scripts pregunten datos, simulen sin confirmar y rechacen errores. No crean un RAID, no conectan recursos y no mandan páginas a imprimir.”
 
-Di: “La primera orden revisa la sintaxis Bash de los cinco scripts. La segunda ejecuta pruebas aisladas. Si aparece el mensaje final de éxito, se probaron estos casos con comandos ficticios y rutas de práctica. Esto no confirma un RAID real, una red compartida ni una impresión física.”
+## Cierre
 
-## Escena 8 — muestra los logs y aclara la evidencia pendiente
-
-Abre logs/degradacion_simulada.log y logs/reconstruccion_simulada.log en el editor. Lee las líneas visibles y di:
-
-Di: “Estos logs muestran el aspecto de un ejemplo de degradación y reconstrucción. Sus nombres y contenido dicen que son simulados; no los presentaré como si mdadm hubiera observado un fallo real.”
-
-Luego abre docs/reporte-tecnico.md y señala el diagrama RAID, la carpeta compartida y las colas. Di:
-
-Di: “El reporte resume la topología y la configuración prevista. Para demostrar el punto de fallo y reconstrucción real hacen falta discos virtuales vacíos conectados a esta VM y capturas de mdadm antes, durante y después. Para probar impresión en red se necesita CUPS activo, una impresora o destino IPP de laboratorio y una estación cliente autorizada. Esos resultados no se producen con la prueba aislada de este proyecto.”
-
-## Cierre — texto para decir
-
-Di: “En esta grabación recorrí cada script y cada plantilla, probé el modo de simulación y ejecuté las pruebas aisladas. No desconecté discos, no formateé volúmenes y no envié una impresión real. Los archivos permiten explicar el flujo seguro y validar algunas reglas; la evidencia de RAID degradado/reconstruido y de impresión por red debe obtenerse aparte dentro de una VM de laboratorio.”
-
-Mantén la cámara visible hasta terminar. Si no realizaste la práctica real, conserva la palabra simulación en la narración, en los logs y en el reporte.
-
-## Lista rápida para revisar el video
-
-- [ ] Cámara en la esquina inferior derecha y texto legible.
-- [ ] Explicaste por qué existe cada carpeta.
-- [ ] Mostraste rangos de líneas y narraste su función.
-- [ ] Ejecutaste las simulaciones sin --apply.
-- [ ] Ejecutaste el análisis de sintaxis y tests/test_tarea33.sh.
-- [ ] Diferenciaste las pruebas aisladas de la operación real.
-- [ ] Identificaste los logs como simulados.
-- [ ] No afirmaste una desconexión de disco ni una impresión de red que no hayas realizado.
+Di: “Tarea 3.3 tiene un script independiente para crear y consultar el RAID, montar el volumen, preparar y montar Samba, abrir la impresión CUPS solo a la subred autorizada, crear las colas y mandar un trabajo con prioridad. Durante esta grabación puedo mostrar todas las simulaciones. La reconstrucción de disco y una impresión real se graban después de preparar discos virtuales vacíos y una impresora de laboratorio dentro de Ubuntu.”

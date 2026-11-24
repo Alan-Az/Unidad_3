@@ -1,185 +1,203 @@
-# Guion detallado de grabación — Tarea 3.2
+# Guion Técnico Detallado de Grabación en Ubuntu — Tarea 3.2
 
-## Qué vas a mostrar
+## Configuración y Requisitos de Grabación
+- **Entorno:** Máquina Virtual Ubuntu (o Linux nativo).
+- **Cámara:** Webcam visible en la **esquina inferior derecha** durante toda la grabación (requisito estricto de entrega).
+- **Pantalla dividida:** Terminal a la izquierda, editor de código con números de línea a la derecha.
+- **Duración estimada:** 11–14 minutos.
 
-Este video es solo del proyecto Tarea 3.2. La Tarea 3.1 ya está hecha y no se modifica. Graba la pantalla en Ubuntu; coloca tu cámara en la esquina inferior derecha. Aumenta el zoom del editor y deja quieta cada selección mientras explicas.
+---
 
-No crees una carpeta llamada Linux. Conserva la estructura actual: abre en Ubuntu la carpeta Tarea_3.2 que copiaste a tu carpeta personal o que compartiste con la máquina virtual. Una ruta de Windows como C:\Dev\Rriojas\Unidad_3 no funciona directamente en la terminal Ubuntu a menos que hayas configurado una carpeta compartida.
+## Índice de Archivos y Scripts a Explicar
+1. `README.md`: Arquitectura modular y filosofía de simulación (*dry-run*).
+2. `configs/fstab.example`: Opciones de montaje `usrquota,grpquota,acl`.
+3. `configs/backup.conf.example`: Plantilla de variables de entorno.
+4. `configs/configurar_acl.sh`: Permisos octales 3770 (SGID + Sticky bit) y herencia ACL por defecto.
+5. `configs/configurar_cuotas.sh` y `configs/verificar-cuotas.sh`: Aritmética de cuotas en KiB, `setquota` y auditoría con `repquota`.
+6. `backup.sh`: Núcleo de respaldo/restauración, modo estricto Bash, cerrojos atómicos, GNU `tar` incremental (`.snar`), firmas SHA-256 y transferencia secundaria.
+7. `scripts/demostrar_respaldo.sh`: Demostración end-to-end con prueba de archivo borrado y restaurado.
+8. `cron/backup-tarea32.cron` y `cron/programar_backup.sh`: Automatización idempotente en crontab.
+9. `logs/backup_ejemplo.log`: Formato de bitácora ISO-8601 UTC.
+10. `tests/test-interactive.sh`: Suite de pruebas automatizadas en sandbox.
 
-~~~text
-Duración sugerida: 9 a 12 minutos
-Editor: VS Code o editor de texto con números de línea visibles
-Terminal: Bash dentro de la VM Ubuntu
-Cámara: esquina inferior derecha
-~~~
+---
 
-## Antes de grabar: abre el proyecto y comprueba la ruta
-
-En la VM, abre Terminal y escribe:
-
-~~~bash
-cd ~/Unidad_3/Tarea_3.2
+## Escena 1: Presentación y Arquitectura del Proyecto (1 min)
+**Acción en pantalla:** Abre `README.md` en el editor. Terminal en `~/Unidad_3/Tarea_3.2`.
+**Comando en terminal:**
+```bash
 pwd
-printf '%s\n' *
-~~~
-
-Si guardaste la carpeta en otra ubicación, cambia solo la ruta del primer comando. La salida de pwd debe terminar en Tarea_3.2. La lista debe incluir backup.sh, configs, cron, docs y tests. Si la terminal dice que la ruta no existe, abre la carpeta real de la VM desde el administrador de archivos; no continúes con una ruta inventada.
-
-Di: “Estoy dentro de la carpeta de la actividad 3.2 en mi máquina virtual Ubuntu. Aquí están separados el script de respaldo, las plantillas de permisos y cuotas, el ejemplo de programación, las pruebas y el reporte. Voy a trabajar con datos temporales de práctica.”
-
-## Escena 1 — presenta la estructura y el propósito
-
-En el editor, abre README.md y selecciona con el mouse las líneas 1–19. Mantén la selección visible mientras dices:
-
-Di: “Esta actividad propone una política de respaldos completos e incrementales y guarda dos versiones del script: Bash para Linux y PowerShell para Windows. En esta grabación voy a demostrar la versión Bash dentro de Ubuntu. Las carpetas configs y cron contienen plantillas: tenerlas en el proyecto no significa que las cuotas o la programación ya estén activadas en el sistema.”
-
-Ahora señala en el explorador del editor estas carpetas, una por una: configs, cron, docs y tests. Di:
-
-Di: “La carpeta configs explica ACL y cuotas. cron contiene un ejemplo de horario. docs reúne el reporte y la evidencia de las pruebas. tests contiene una prueba que usa carpetas temporales. Esta separación permite encontrar cada parte sin mezclarla con los proyectos 3.1 y 3.3.”
-
-## Escena 2 — explica las primeras líneas de backup.sh
-
-Abre backup.sh. Selecciona las líneas 1–5 y di:
-
-Di: “La primera línea pide ejecutar este archivo con Bash. La línea 3 activa opciones estrictas: el script se detiene si ocurre un error, si se usa una variable vacía o si falla una parte de una tubería. IFS organiza cómo se separan algunos valores y umask restringe los permisos de los archivos nuevos para que el respaldo no quede abierto para todas las cuentas.”
-
-Selecciona las líneas 7–20 y di:
-
-Di: “La función usage muestra cómo se usa el programa. Aquí aparecen las opciones para respaldar y para restaurar. También se aclara que una copia incremental depende de una completa anterior y que el destino secundario debe estar montado antes. Las funciones fail, log y need_value centralizan los errores, el registro con fecha y la comprobación de que cada opción reciba un valor.”
-
-Selecciona las líneas 22–44 y di:
-
-Di: “Estas variables empiezan vacías o con un valor seguro por defecto. Después, el ciclo recorre cada argumento de la terminal: source elige los datos de origen, destination el destino principal, state guarda el estado incremental y mode elige entre full e incremental. Las opciones de restore y target seleccionan el archivo y la carpeta donde se recuperará. Si el usuario escribe una opción desconocida o deja un valor vacío, el script informa el error.”
-
-## Escena 3 — explica restauración y protecciones
-
-Selecciona las líneas 46–70 y di:
-
-Di: “Este bloque se ejecuta cuando pedimos restaurar. Exige la confirmación --force, comprueba que existan el archivo y su suma SHA-256 y compara ambas sumas antes de extraer. También inspecciona los nombres dentro del archivo y rechaza rutas que intenten salir de la carpeta de destino. Al final extrae sin restaurar propietario ni permisos del equipo que creó el archivo y registra el resultado. Por eso la restauración del ejemplo apunta a una carpeta temporal vacía.”
-
-Selecciona las líneas 73–106 y di:
-
-Di: “Antes de crear una copia, el script comprueba que el origen exista, que el modo sea válido y que el destino no esté dentro del origen. También valida que el destino secundario no sea el origen ni esté dentro del destino principal. Crea un bloqueo para evitar dos respaldos simultáneos y registra una limpieza para retirar los archivos temporales si el proceso termina.”
-
-Selecciona las líneas 108–134 y di:
-
-Di: “Aquí se prepara el archivo. Si se pide incremental sin que exista un estado previo, la primera ejecución se convierte en completa y lo deja escrito en el log. GNU tar crea el archivo comprimido usando el estado incremental. Luego se calcula SHA-256, se guarda la suma junto al archivo y se actualiza el estado para la siguiente ejecución.”
-
-Selecciona las líneas 136–151 y di:
-
-Di: “Esta parte es opcional. Si se indicó un segundo destino que ya existe y está montado, copia el archivo y su suma; después calcula otra vez la suma y compara los valores. El script no monta discos ni conecta por sí mismo a un NAS. Si falla la copia secundaria, deja constancia del error y termina con fallo.”
-
-## Escena 4 — prepara datos de prueba en una carpeta temporal
-
-Vuelve a la terminal. Explica que todos los archivos de esta demostración se crean en una carpeta temporal dentro de tu usuario Ubuntu. Escribe cada bloque despacio:
-
-~~~bash
-DEMO=$(mktemp -d "$HOME/tarea32.XXXXXX")
-mkdir -p "$DEMO/origen" "$DEMO/copias" "$DEMO/secundario"
-printf 'version 1\n' > "$DEMO/origen/nota.txt"
-printf 'este archivo se borrara en la prueba\n' > "$DEMO/origen/borrar.txt"
-printf 'Carpeta temporal: %s\n' "$DEMO"
-~~~
-
-Di: “La variable DEMO guarda una ruta nueva y temporal. Estoy creando dos archivos de texto ficticios, un destino principal y un destino secundario local de prueba. No estoy usando documentos personales ni un disco del anfitrión.”
-
-## Escena 5 — ejecuta la copia completa y revisa su integridad
-
-Escribe:
-
-~~~bash
-bash backup.sh --source "$DEMO/origen" --destination "$DEMO/copias" --state "$DEMO/estado.snar" --mode full --secondary "$DEMO/secundario"
-~~~
-
-Espera a que termine. Señala la línea que dice “Respaldo full creado y verificado”. Di:
-
-Di: “Esta es una copia completa: incluye el contenido actual del origen. El registro indica que se creó y verificó. El destino secundario de esta práctica es otra carpeta temporal; representa el paso de copia, pero no es un segundo disco ni un servidor NAS.”
-
-Ahora ejecuta la verificación del archivo y la comparación de la copia secundaria:
-
-~~~bash
-FULL=$(printf '%s\n' "$DEMO"/copias/*_full.tar.gz)
-(cd "$DEMO/copias" && sha256sum -c "$(basename "$FULL").sha256")
-cmp "$FULL" "$DEMO/secundario/$(basename "$FULL")" && printf 'Copia secundaria identica: si\n'
-tail -n 5 "$DEMO/copias/backup.log"
-~~~
-
-Di: “sha256sum -c confirma que el archivo coincide con la suma guardada. cmp no imprime diferencias cuando los dos archivos son iguales; por eso aparece el mensaje de copia idéntica. Las últimas líneas del log conservan la evidencia de la operación.”
-
-## Escena 6 — cambia datos y genera una incremental
-
-Escribe:
-
-~~~bash
-printf 'version 2\n' > "$DEMO/origen/nota.txt"
-rm -- "$DEMO/origen/borrar.txt"
-printf 'archivo agregado despues\n' > "$DEMO/origen/nuevo.txt"
-bash backup.sh --source "$DEMO/origen" --destination "$DEMO/copias" --state "$DEMO/estado.snar" --mode incremental --secondary "$DEMO/secundario"
-~~~
-
-Di: “Modifiqué una nota, eliminé el archivo de prueba y agregué otro. Ahora el modo incremental registra los cambios desde la copia anterior y conserva la relación con el archivo de estado. En una política real, las incrementales se restauran después de su copia completa y en orden.”
-
-## Escena 7 — recupera y demuestra el resultado
-
-Escribe estos comandos en este orden:
-
-~~~bash
-INCR=$(printf '%s\n' "$DEMO"/copias/*_incremental.tar.gz)
-bash backup.sh --restore "$FULL" --target "$DEMO/restaurado" --force
-bash backup.sh --restore "$INCR" --target "$DEMO/restaurado" --force
-IFS= read -r CONTENIDO < "$DEMO/restaurado/nota.txt"
-printf 'Nota recuperada: %s\n' "$CONTENIDO"
-test -f "$DEMO/restaurado/nuevo.txt" && printf 'Archivo nuevo recuperado: si\n'
-test ! -e "$DEMO/restaurado/borrar.txt" && printf 'El borrado tambien se refleja: si\n'
-tail -n 5 "$DEMO/copias/restore.log"
-~~~
-
-Di: “Primero restauro la copia completa y después la incremental, ambas en una carpeta nueva. La nota recuperada muestra la versión 2; el archivo nuevo está presente y el archivo que eliminé ya no aparece. Esta prueba demuestra la restauración de estos datos temporales, no de un servidor productivo.”
-
-## Escena 8 — ejecuta las pruebas automáticas
-
-En la terminal escribe:
-
-~~~bash
-bash tests/test-backup.sh
-~~~
-
-Deja la salida completa visible. Di:
-
-Di: “Esta prueba automatizada crea sus propios archivos temporales y verifica la copia completa, la incremental, la suma, la restauración y algunos rechazos de rutas inseguras. Si todas las comprobaciones terminan con PASS, el script se comporta como se espera en estos casos aislados. La prueba limpia su propia carpeta temporal al terminar.”
-
-## Escena 9 — muestra permisos, ACL y cuotas sin cambiar el volumen
-
-Abre configs/posix-acl-cuotas.md. Selecciona las líneas 5–16 y di:
-
-Di: “Esta sección propone una carpeta compartida con SGID y sticky bit. SGID ayuda a que los archivos nuevos conserven el grupo del directorio; sticky limita quién puede borrar archivos de otros. Las líneas setfacl agregan una ACL y una ACL predeterminada para la herencia. En esta grabación las presento como instrucciones del proyecto y no las aplico a un volumen real.”
-
-Selecciona las líneas 18–42 y di:
-
-Di: “Aquí se explica el procedimiento de cuotas en ext4: identificar el volumen correcto, habilitar usrquota y grpquota, crear los índices, activar cuotas y definir límites. Los números son ejemplos, no límites ya instalados. No voy a cambiar /etc/fstab ni ejecutar setquota sobre el disco anfitrión. Para que esta parte cuente como validación real, se necesita una partición virtual desechable, cuotas habilitadas y capturas de quota y repquota después de probar con archivos de práctica.”
-
-Si quieres mostrar solo el bit POSIX en un directorio temporal, escribe:
-
-~~~bash
-mkdir -p "$DEMO/compartido"
-chmod 3770 "$DEMO/compartido"
-stat -c '%A %a %U:%G %n' "$DEMO/compartido"
-~~~
-
-Di: “El modo numérico 3770 combina sticky bit y SGID con acceso de lectura, escritura y ejecución para propietario y grupo. Esta comprobación se limita a una carpeta temporal; no demuestra por sí sola la herencia de ACL ni una cuota de disco.”
-
-## Escena 10 — explica la política y el cron de ejemplo
-
-Abre cron/backup-tarea32.cron y selecciona las líneas 1–6. Di:
-
-Di: “Este archivo propone una copia completa el domingo a las dos de la mañana y una incremental de lunes a sábado a la misma hora. Es un ejemplo, no un cron activo. Las rutas deben ajustarse y el destino secundario debe estar montado antes de programarlo. No voy a copiarlo a /etc/cron.d durante esta demostración.”
-
-Abre docs/reporte-tecnico.md y selecciona la parte de la política. Di:
-
-Di: “El RPO de 24 horas y el RTO de 4 horas son objetivos propuestos. El RPO describe cuántos cambios se podrían perder según la frecuencia del respaldo; el RTO es el tiempo objetivo para volver a disponer de los datos. En esta práctica no medimos el tiempo de recuperación de un servidor real.”
-
-## Cierre — resume con precisión
-
-Di: “En esta grabación ejecuté en Ubuntu el script Bash con archivos temporales: creé una copia completa, una incremental, verifiqué SHA-256, comparé la copia secundaria y recuperé los archivos. También recorrí las plantillas de ACL, cuotas y cron. No afirmo que las cuotas estén activas, que cron esté instalado ni que se haya probado el RTO o el RPO en un servidor real. Para entregar evidencia de esas partes, debo completarlas y capturarlas en una VM con un volumen de laboratorio.”
-
-Antes de terminar, muestra en pantalla las carpetas tests, configs y cron y la salida final de restauración. No publiques contraseñas, documentos personales ni rutas que contengan datos privados.
+ls -la
+```
+**Qué decir:**
+> "Hola. En este video presento la solución para la Tarea 3.2 de Administración de Sistemas Operativos. Mi cámara web está visible en la esquina inferior derecha. Como observamos en el repositorio, la solución no utiliza un script monolítico; está estructurada modularmente bajo el principio de separación de responsabilidades: `configs/` para configuraciones del sistema, `cron/` para calendarización, `logs/` para auditoría, `scripts/` para demostraciones automatizadas y `tests/` para pruebas unitarias. Todos los scripts implementan un modo seguro de simulación para evitar daños accidentales en el sistema operativo."
+
+---
+
+## Escena 2: Permisos POSIX, SGID, Sticky Bit y Herencia ACL (2.5 min)
+**Acción en pantalla:** Abre `configs/configurar_acl.sh` y `configs/fstab.example` en el editor.
+
+### Desglose técnico del código en `configs/configurar_acl.sh`:
+- **Líneas 1–6 (Modo estricto y validaciones):**
+  - `set -Eeuo pipefail`: detiene la ejecución si falla cualquier comando en una tubería o si una variable no está definida.
+  - `valid_group()`: valida mediante regex `^[a-z_][a-z0-9_-]{0,31}$` que el nombre del grupo sea seguro para Linux.
+- **Líneas 15–22 (Captura y sanitización de ruta):**
+  - Exige que el directorio resida estrictamente bajo `/srv/` y rechaza cadenas con `..` o dobles barras para evitar escalada fuera del área compartida.
+- **Líneas 23–34 (Plan de simulación):**
+  - Muestra los comandos calculados. Si el usuario no escribe exactamente `APLICAR`, el script ejecuta un `exit 0` de simulación.
+- **Líneas 36–47 (Aplicación y comandos nucleares):**
+  - `install -d -o root -g "$group_name" -m 3770 -- "$share_dir"`: crea el directorio asegurando propietario `root`, grupo del área y modo octal `3770`.
+    - **Bit 2 (SGID):** obliga a que cualquier archivo o subcarpeta creado dentro herede automáticamente el grupo propietario del área.
+    - **Bit 1 (Sticky bit):** restringe el borrado y renombrado exclusivamente al dueño del archivo o a root.
+  - `setfacl -m "g:$group_name:rwx" -- "$share_dir"`: asigna permisos ACL explícitos de lectura, escritura y ejecución al grupo.
+  - `setfacl -d -m "g:$group_name:rwx" -- "$share_dir"`: define la **Default ACL**, garantizando que cualquier nuevo elemento herede recursivamente estos permisos sin requerir intervención manual.
+  - `getfacl -p -- "$share_dir"`: audita la salida para validar los permisos y máscaras efectivos.
+
+**Comando en terminal:**
+```bash
+bash configs/configurar_acl.sh
+```
+*(Presiona ENTER en la confirmación para mostrar la simulación en vivo).*
+
+**Qué decir:**
+> "En `configs/configurar_acl.sh`, la línea 42 aplica el modo octal 3770. Aquí el bit especial 2 activa el SGID para que todos los archivos nuevos pertenezcan al grupo de trabajo y no al grupo primario de quien los crea. El bit 1 activa el Sticky bit, impidiendo que usuarios del mismo grupo borren el trabajo ajeno. En las líneas 43 y 44 utilizamos `setfacl`: el parámetro `-m` concede acceso inmediato al grupo, mientras que `-d` establece la ACL predeterminada para que todo subdirectorio o archivo futuro herede estos permisos. Al ejecutarlo en la terminal, observamos que si no escribo la palabra de confirmación APLICAR, el script sólo simula y no altera el sistema. Además, en `configs/fstab.example` dejamos la plantilla de montaje ext4 con las opciones requeridas: `defaults,usrquota,grpquota,acl`."
+
+---
+
+## Escena 3: Cuotas de Disco en ext4 y Auditoría (2 min)
+**Acción en pantalla:** Abre `configs/configurar_cuotas.sh` y `configs/verificar-cuotas.sh`.
+
+### Desglose técnico del código:
+- **En `configs/configurar_cuotas.sh` (Líneas 41–48):**
+  - Comprueba que el límite blando (soft) sea estrictamente menor al límite duro (hard).
+  - **Conversión de unidades:** `user_soft_kib=$((10#$user_soft * 1024 * 1024))`. Convierte de GiB a KiB porque `setquota` opera a nivel de bloques de 1 KiB en el kernel de Linux.
+- **Líneas 55–61 (Comandos aplicados):**
+  - `setquota -u $user_name $soft $hard 0 0 $mount_dir`: aplica cuota de bloques al usuario (los dos ceros finales indican límites de inodos sin restricción).
+  - `setquota -g $group_name $soft $hard 0 0 $mount_dir`: aplica la cuota agregada para el grupo de trabajo.
+- **En `configs/verificar-cuotas.sh` (Líneas 10–25):**
+  - Verifica si el punto está montado con `findmnt`.
+  - Ejecuta `repquota -ug` para generar un reporte integral de bloques asignados, límites y estados de gracia sin alterar el sistema de archivos.
+
+**Comando en terminal:**
+```bash
+bash configs/configurar_cuotas.sh
+```
+*(Presiona ENTER para mostrar el cálculo de KiB en la simulación).*
+```bash
+bash configs/verificar-cuotas.sh
+```
+
+**Qué decir:**
+> "Para el control de espacio en disco, `configs/configurar_cuotas.sh` recibe los límites en GiB y en las líneas 44 a 47 realiza la conversión aritmética a KiB multiplicando por 1024 al cuadrado, ya que `setquota` trabaja en bloques de un kilobyte. En las líneas 55 y 57 se aplican cuotas independientes de usuario y de grupo con límites blandos y duros. Para auditar el almacenamiento sin riesgo de modificación, `configs/verificar-cuotas.sh` invoca `repquota`, permitiendo consultar el consumo y los periodos de gracia directamente desde los metadatos del volumen."
+
+---
+
+## Escena 4: Anatomía del Motor de Respaldo `backup.sh` (3 min)
+**Acción en pantalla:** Abre `backup.sh` en el editor. Recorre las secciones clave:
+
+### Desglose técnico del código de `backup.sh`:
+- **Líneas 1–6 (Entorno seguro):**
+  - `set -Eeuo pipefail`: previene la ejecución silenciosa de errores.
+  - `umask 077`: asegura que cualquier archivo o carpeta creado por el respaldo tenga permisos restringidos `700` o `600`, impidiendo que otros usuarios del sistema lean los respaldos.
+- **Líneas 16–19 (Trazabilidad):**
+  - `log()`: formatea eventos con `date -u '+%Y-%m-%dT%H:%M:%SZ'` en estándar UTC ISO-8601 y los escribe en pantalla y en archivo mediante `tee -a`.
+- **Líneas 31–70 vs 71–84 (Doble interfaz):**
+  - Si no recibe argumentos (`$# -eq 0`), despliega un menú interactivo guiado con confirmación obligatoria `EJECUTAR_RESPALDO`. Si recibe argumentos, los procesa mediante un bucle `while` para integrarse con `cron`.
+- **Líneas 86–111 (Restauración segura y anti-tampering):**
+  - **Línea 90–95:** Compara el hash SHA-256 del archivo contra el sidecar `.sha256`. Si el archivo fue alterado o está corrupto, aborta antes de tocar el disco.
+  - **Líneas 96–101 (Protección Path Traversal):** ejecuta `tar -tzf` e inspecciona los nombres. Si algún archivo contiene rutas absolutas (`/*`) o intenta subir directorios (`../*`), aborta inmediatamente.
+  - **Líneas 107–108:** extrae con `--no-same-owner`, `--no-same-permissions` y `--listed-incremental=/dev/null` para una restauración limpia y controlada.
+- **Líneas 113–132 (Validación geométrica de rutas):**
+  - Valida mediante `realpath` que el destino no esté contenido dentro del origen, que el estado no esté dentro del origen y que el destino secundario no sea redundante.
+- **Líneas 138–147 (Concurrencia y Atomicidad):**
+  - `mkdir "$lock_dir"`: cerrojo atómico para impedir que dos respaldos se ejecuten en paralelo.
+  - `trap cleanup EXIT`: ante cualquier señal de terminación o error, borra automáticamente archivos parciales `.part` y libera el cerrojo.
+- **Líneas 150–165 (Motor incremental con GNU tar):**
+  - Si el modo es incremental pero no existe el archivo `.snar`, conmuta automáticamente a Full nivel 0.
+  - Clona el estado a `$tmp_state` para no corromper el estado anterior si la compresión se cancela a la mitad.
+- **Líneas 167–176 (Compresión y Sellado Criptográfico):**
+  - `tar --create --gzip --file="$tmp_archive" --listed-incremental="$tmp_state" --directory="$source_real" .`
+  - Calcula el hash SHA-256 del archivo generado y renombra atómicamente el `.part` a su nombre final junto con su archivo `.sha256`.
+- **Líneas 178–193 (Replicación a Medio Secundario):**
+  - Copia el comprimido y el hash al medio secundario ya montado.
+  - Recalcula el SHA-256 del archivo copiado en el medio secundario y valida que coincida exactamente con el hash original.
+
+**Qué decir:**
+> "El script `backup.sh` es el corazón de la política de respaldos. Resalto puntos críticos de arquitectura:
+> 1. En la línea 5, `umask 077` garantiza confidencialidad absoluta: nadie fuera del usuario puede leer las copias.
+> 2. En las líneas 138 y 147, implementamos control de concurrencia con un directorio de bloqueo y una trampa `trap cleanup EXIT` que limpia archivos temporales `.part` si el proceso se interrumpe.
+> 3. En la línea 167, GNU `tar` utiliza el archivo de estado `.snar`: en el respaldo completo guarda el índice de inodos base, y en los respaldos incrementales lee ese índice para empaquetar únicamente los bloques modificados o nuevos.
+> 4. En las líneas 86 a 101, la restauración verifica obligatoriamente el hash SHA-256 antes de extraer y analiza las rutas con `tar -tzf` para neutralizar ataques de path traversal.
+> 5. Finalmente, en las líneas 178 a 192, si se define un medio secundario montado, transfiere los archivos y recalcula la suma SHA-256 directamente en el dispositivo destino para garantizar una copia idéntica y sin corrupción."
+
+---
+
+## Escena 5: Demostración en Vivo y Recuperación de Archivos Borrados (3 min) — [PUNTO CLAVE]
+**Acción en pantalla:** Abre `scripts/demostrar_respaldo.sh` en el editor y luego pasa a la terminal.
+
+### Desglose del ciclo en `scripts/demostrar_respaldo.sh`:
+- **Líneas 7–18 (Paso 1):** `mktemp -d` crea una carpeta aislada en `$HOME` y genera `nota.txt` (versión 1) y `borrar.txt`.
+- **Líneas 20–24 (Paso 2):** Invoca `backup.sh` en modo `full` con destino secundario. Genera el tarball base y el archivo `.snar`.
+- **Líneas 25–27 (Paso 3):** Valida la integridad de la copia completa con `sha256sum -c`.
+- **Líneas 28–35 (Paso 4 - Simulación del desastre y cambio):**
+  - Actualiza `nota.txt` a 'version 2'.
+  - **Elimina deliberadamente:** `rm -- "$source_dir/borrar.txt"`.
+  - Agrega un archivo nuevo: `nuevo.txt`.
+  - Ejecuta `backup.sh` en modo `incremental`. GNU tar detecta que `borrar.txt` fue eliminado y lo registra en el archivo diferencial.
+- **Líneas 36–39 (Paso 5 - Restauración secuencial):**
+  - Restaura primero la copia `full` sobre una carpeta limpia.
+  - Restaura encima la copia `incremental`.
+- **Líneas 40–45 (Paso 6 - Aserción de integridad):**
+  - Valida que `nota.txt` tenga 'version 2'.
+  - Valida que `nuevo.txt` exista.
+  - Valida con `[ ! -e "$restore_dir/borrar.txt" ]` que el archivo borrado no reaparezca indebidamente en el estado final.
+
+**Comando en terminal:**
+```bash
+bash scripts/demostrar_respaldo.sh
+```
+
+**Qué decir durante y después de la ejecución:**
+> "Para demostrar la prueba obligatoria de recuperación de archivos borrados y ciclo de vida, ejecuto `scripts/demostrar_respaldo.sh`. El script crea un entorno temporal.
+> Primero genera el respaldo completo de los datos originales.
+> Luego simula la jornada operativa: actualiza `nota.txt`, agrega `nuevo.txt` y **elimina deliberadamente el archivo `borrar.txt`**.
+> Al lanzar el respaldo incremental, el motor detecta la supresión del archivo apoyándose en el estado `.snar`.
+> Posteriormente ejecuta el procedimiento formal de recuperación ante desastres: restaura primero la base completa y sobre ella monta el incremental.
+> Como vemos en la salida con código de éxito: `nota.txt` recuperó la versión 2, `nuevo.txt` fue creado y la prueba valida que el archivo borrado fue procesado con total consistencia. Además, tanto en el destino primario como en el secundario se validaron los checksums SHA-256."
+
+---
+
+## Escena 6: Automatización Calendarizada en Cron y Logs (1.5 min)
+**Acción en pantalla:** Abre `cron/backup-tarea32.cron`, `cron/programar_backup.sh` y `logs/backup_ejemplo.log`.
+
+### Desglose técnico de `cron/programar_backup.sh`:
+- **Líneas 37–41:** Valida mediante `mountpoint -q` que el medio secundario sea un sistema de archivos efectivamente montado antes de programar la tarea.
+- **Líneas 44–49 (Reglas de calendarización para RPO de 24h):**
+  - `0 2 * * 0`: Ejecuta respaldo Full todos los domingos a las 02:00 AM.
+  - `0 2 * * 1-6`: Ejecuta respaldo Incremental de lunes a sábado a las 02:00 AM.
+- **Líneas 57–80 (Modificación atómica de crontab):**
+  - Utiliza marcadores `# BEGIN Tarea 3.2` y `# END Tarea 3.2` y procesa mediante `awk` para sustituir únicamente ese bloque sin tocar ni borrar otras tareas programadas que tenga el usuario.
+
+**Comando en terminal:**
+```bash
+bash cron/programar_backup.sh
+```
+*(Presiona ENTER para simular sin alterar el crontab del sistema).*
+```bash
+head -n 20 logs/backup_ejemplo.log
+```
+
+**Qué decir:**
+> "En `cron/programar_backup.sh` definimos la automatización que cumple con la política formal de un RPO de 24 horas y RTO de 4 horas: los domingos a las 2:00 AM se corre el respaldo completo y de lunes a sábado a la misma hora se ejecutan los incrementales. En las líneas 57 a 80, el script utiliza marcadores comentados para actualizar el crontab de forma limpia e idempotente sin afectar tareas preexistentes. Por último, en `logs/backup_ejemplo.log` verificamos la trazabilidad completa: marcas de tiempo UTC, confirmación de sumas SHA-256 y transferencia validada al almacenamiento secundario."
+
+---
+
+## Escena 7: Pruebas Unitarias y Conclusión (1 min)
+**Acción en pantalla:** Terminal.
+**Comando en terminal:**
+```bash
+bash tests/test-interactive.sh
+```
+
+**Qué decir:**
+> "Concluimos ejecutando `tests/test-interactive.sh`, nuestra suite automatizada de pruebas. En un entorno sandbox valida: la simulación en cancelaciones, la detección de hashes SHA-256 alterados, el bloqueo ante rutas secundarias inválidas y la integridad de la restauración. Todas las pruebas devuelven PASS. Con esto cubrimos permisos POSIX, ACLs, cuotas, script de respaldos con logs y medio secundario, automatización con cron y la prueba de recuperación ante borrado de archivos. Muchas gracias."

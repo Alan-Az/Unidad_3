@@ -10,6 +10,22 @@ fail() {
     exit 2
 }
 
+if [ "$#" -eq 0 ]; then
+    printf '%s\n' '[PASO 1/3] Dirección de la impresora IPP'
+    read -r -p 'IP de la impresora de laboratorio [192.0.2.44 es solo de documentación]: ' printer_ip || printer_ip=''
+    [ -n "$printer_ip" ] || printer_ip='192.0.2.44'
+    printf '[PLAN] Crear o actualizar las colas aula_normal y aula_prioridad para ipp://%s/ipp/print.\n' "$printer_ip"
+    printf '%s\n' 'Las colas usarán el controlador driverless everywhere y quedarán marcadas como compartidas.'
+    read -r -p 'Para cambiar CUPS escribe CHANGE_CUPS_QUEUES; Enter solo muestra la simulación: ' confirm || confirm=''
+    if [ "$confirm" != 'CHANGE_CUPS_QUEUES' ]; then
+        printf '%s\n' '[SIMULACIÓN] No se ejecutó lpadmin ni se cambió CUPS.'
+        printf 'lpadmin -p aula_normal -E -v ipp://%s/ipp/print -m everywhere -o printer-is-shared=true\n' "$printer_ip"
+        printf 'lpadmin -p aula_prioridad -E -v ipp://%s/ipp/print -m everywhere -o printer-is-shared=true\n' "$printer_ip"
+        exit 0
+    fi
+    apply='yes'
+fi
+
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --printer-ip) [ "$#" -ge 2 ] || fail 'Falta la IP de la impresora'; printer_ip="$2"; shift 2 ;;

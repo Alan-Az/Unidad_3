@@ -12,6 +12,24 @@ fail() {
     exit 2
 }
 
+if [ "$#" -eq 0 ]; then
+    printf '%s\n' '[PASO 1/3] Datos del trabajo de impresión'
+    read -r -p 'Cola [aula_normal o aula_prioridad]: ' queue_input || queue_input=''
+    read -r -p 'Prioridad de 1 a 100 [40]: ' priority_input || priority_input=''
+    read -r -p 'Ruta del archivo que deseas imprimir: ' file || file=''
+    [ -n "$queue_input" ] && queue="$queue_input"
+    [ -n "$priority_input" ] && priority="$priority_input"
+    [ -n "$file" ] || fail 'Debes indicar el archivo que se imprimiría.'
+    printf '[PLAN] Enviar %s a la cola %s con prioridad %s.\n' "$file" "$queue" "$priority"
+    read -r -p 'Para enviar el archivo a la impresora escribe SEND_FILE_TO_PRINTER; Enter solo simula: ' confirm || confirm=''
+    if [ "$confirm" != 'SEND_FILE_TO_PRINTER' ]; then
+        printf '%s\n' '[SIMULACIÓN] No se envió un trabajo a CUPS.'
+        printf 'lp -d %s -q %s -- %s\n' "$queue" "$priority" "$file"
+        exit 0
+    fi
+    apply='yes'
+fi
+
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --queue) [ "$#" -ge 2 ] || fail 'Falta la cola'; queue="$2"; shift 2 ;;
