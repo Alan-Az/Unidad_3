@@ -13,7 +13,7 @@ fail() {
 if [ "$#" -eq 0 ]; then
     printf '%s\n' '[PASO 1/3] Dirección de la impresora IPP'
     read -r -p 'IP de la impresora de laboratorio [192.0.2.44 es solo de documentación]: ' printer_ip || printer_ip=''
-    [ -n "$printer_ip" ] || printer_ip='192.0.2.44'
+    [ -n "$printer_ip" ] || printer_ip='[IP_ADDRESS]'
     printf '[PLAN] Crear o actualizar las colas aula_normal y aula_prioridad para ipp://%s/ipp/print.\n' "$printer_ip"
     printf '%s\n' 'Las colas usarán el controlador driverless everywhere y quedarán marcadas como compartidas.'
     read -r -p 'Para cambiar CUPS escribe CHANGE_CUPS_QUEUES; Enter solo muestra la simulación: ' confirm || confirm=''
