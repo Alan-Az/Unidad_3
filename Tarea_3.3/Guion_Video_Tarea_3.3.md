@@ -1,159 +1,132 @@
-# Guion de grabación paso a paso — Tarea 3.3
+# Guion Técnico Definitivo — Grabación Tarea 3.3
+## Configuración de almacenamiento redundante (RAID/NAS) y colas de impresión
 
-## Objetivo del video
+### Requisitos obligatorios de grabación
+- **Cámara:** Webcam visible en la **esquina inferior derecha** durante toda la grabación.
+- **Pantalla:** Terminal a la izquierda y editor de código a la derecha con números de línea visibles.
+- **Duración estimada:** 8 a 10 minutos (fluido y con pruebas en vivo).
 
-Este es un video independiente para Tarea 3.3. La Tarea 3.1 ya está hecha. Graba dentro de Ubuntu y coloca la cámara en la esquina inferior derecha. Mantén visibles los números de línea en el editor. Para cada punto, explica el bloque del código, ejecuta solo ese script, responde las preguntas que aparecen y comenta el resultado en pantalla.
+---
 
-Duración sugerida: 12–16 minutos.
+## 1. Introducción frente a la cámara (1:30 min)
+*Mirando a la cámara antes de compartir pantalla:*
 
-## Preparación de Ubuntu
+> "Hola, mi nombre es **Alan** y en este video voy a presentar la **Tarea 3.3** de Administración de Sistemas Operativos: Configuración de almacenamiento redundante (RAID y NAS) y colas de impresión en red. Mi cámara web se encuentra visible en la esquina inferior derecha.
+> 
+> En cualquier infraestructura empresarial debemos resolver dos problemas fundamentales:
+> 
+> **Primero: el riesgo de pérdida por fallo de disco y el almacenamiento centralizado.**
+> Si un servidor depende de un solo disco y este se daña mecánicamente, la empresa pierde su información y se detiene. Para solucionarlo implementamos un arreglo en espejo **RAID 1 usando `mdadm`**, donde todo se clona en dos discos virtuales en tiempo real; si uno falla o se desconecta, el sistema sigue funcionando sin interrupción. Encima de este arreglo montamos un servicio **NAS con Samba** para compartir carpetas en red con permisos seguros y sin invitados.
+> 
+> **Segundo: el descontrol y saturación de la impresión en red.**
+> En una oficina las impresoras deben ser compartidas por TCP/IP y organizarse por orden de importancia para que trabajos urgentes no se queden trabados detrás de documentos comunes. Para esto configuramos **CUPS en el puerto 631** y creamos colas con asignación de prioridades mediante el comando `lp`.
+> 
+> A continuación, paso a compartir pantalla para revisar el código de los scripts y demostrar en vivo el estado del RAID, la prueba de desconexión con persistencia de datos y la prueba de impresión en red."
 
-Abre Terminal dentro de la carpeta Tarea_3.3 de la VM:
+---
 
-~~~bash
-cd ~/Unidad_3/Tarea_3.3
-pwd
-~~~
+## 2. Explicación de Código en el Editor (3 a 4 min)
+*Muestras el editor de código y vas pasando por los scripts:*
 
-Di: “Esta actividad trabaja con discos virtuales, una carpeta de red y colas CUPS. Los scripts están separados para que cada paso se ejecute de manera independiente. La confirmación vacía muestra el plan sin realizar cambios.”
+1. **`scripts/raid1_setup.sh` (Creación del RAID 1):**
+   > *"Este script solicita de forma interactiva dos discos vacíos bajo `/dev` y el nombre del arreglo `/dev/md/unidad3`. Valida que sean dispositivos de bloque reales, que no estén montados y ejecuta `mdadm --create --level=1` para inicializar el espejo con dos miembros."*
+2. **`scripts/raid1_mount.sh` (Montaje del RAID):**
+   > *"Pide el arreglo y el punto de montaje `/srv/raid1`. Comprueba que el punto de montaje no esté ocupado y ejecuta `mount` para integrar el sistema de archivos ext4 del RAID al árbol del sistema."*
+3. **`scripts/raid1_status.sh` (Consulta de Salud del RAID):**
+   > *"Es un script de consulta de solo lectura. Pide la ruta del arreglo y corre `mdadm --detail` para auditar si el estado es `clean` con dos discos o `degraded` si un miembro falló."*
+4. **`scripts/configurar_samba.sh` (Carpeta Compartida NAS):**
+   > *"Configura el recurso compartido `documentos` dentro de `/srv/raid1/compartido`. Aplica permisos `2770` al grupo `sistemas`, prohíbe el acceso a invitados (`guest ok = no`), valida la sintaxis con `testparm` y recarga `smbd`."*
+5. **`scripts/configurar_cups_red.sh` (Apertura de CUPS a la LAN):**
+   > *"Abre el servidor de impresión CUPS a la red de la oficina escuchando en el puerto TCP 631 y autorizando únicamente peticiones de nuestra subred local CIDR."*
+6. **`scripts/print_job.sh` (Impresión con Prioridad):**
+   > *"Permite enviar archivos a la cola de impresión seleccionando un nivel de prioridad del 1 al 100 mediante `lp -q`, garantizando que los trabajos urgentes se procesen antes en el servidor."*
 
-No escribas comandos para construir carpetas temporales o editar archivos de configuración manualmente. Cada demostración se inicia con el script del punto.
+---
 
-## Escena 1 — explica el RAID 1 antes de seleccionar discos
+## 3. Demostración Real en Vivo en la Terminal (4 a 5 min)
+*Pasas a la terminal y ejecutas la secuencia probada:*
 
-Abre scripts/raid1_setup.sh.
+### Bloque A: Estado inicial del RAID (2 discos activos)
+1. Ejecutas:
+   ```bash
+   sudo ./raid1_status.sh
+   ```
+   *(Presionas **ENTER** en `/dev/md/unidad3`)*.
+2. **Qué dices:**  
+   > *"Aquí ejecutamos nuestro script de estado y vemos que `mdadm --detail` reporta el arreglo en estado 'clean' con sus 2 miembros activos y sincronizados (`sdb` y `sdc`)."*
 
-- Selecciona las líneas 20–31. Di: “El programa solicita dos discos y el nombre del arreglo. RAID 1 refleja los mismos datos en dos discos. Crear un arreglo escribe metadatos y puede borrar datos de las unidades elegidas; por eso se pide una frase de confirmación exacta.”
-- Selecciona las líneas 58–70. Di: “La simulación enseña el comando propuesto y se detiene. Si se fuera a practicar de verdad, aquí se requiere el token ERASE_DATA_ON_SELECTED_DEVICES y discos virtuales vacíos asignados expresamente a esta VM.”
-- Selecciona las líneas 79–96. Di: “Antes de iniciar el arreglo, se comprueba que sean dispositivos distintos, que existan y que no estén montados. Estas comprobaciones ayudan a detectar un objetivo incorrecto, pero no reemplazan revisar las unidades con la información de Ubuntu.”
+---
 
-En la terminal inicia el punto:
+### Bloque B: Prueba de duplicación y persistencia de datos
+1. Escribes y consultas en vivo:
+   ```bash
+   echo "PRUEBA_ESPEJO_ALAN" | sudo tee /srv/raid1/clave.txt
+   sudo sync
+   sudo grep -a "PRUEBA_ESPEJO_ALAN" /dev/sdb
+   sudo grep -a "PRUEBA_ESPEJO_ALAN" /dev/sdc
+   ```
+2. **Qué dices:**  
+   > *"Para comprobar que el RAID 1 realmente duplica la información a nivel de hardware, buscamos la cadena en crudo dentro de `/dev/sdb` y `/dev/sdc`. Vemos que ambos discos contienen exactamente el mismo dato grabado en sus bloques."*
 
-~~~bash
-bash scripts/raid1_setup.sh
-~~~
+---
 
-Para mostrar el modo seguro, escribe nombres ficticios como /dev/disco-demo-a y /dev/disco-demo-b y pulsa Enter en la confirmación. Di: “La pantalla muestra el plan y confirma que no tocó ningún disco.” No uses nombres de discos reales ni escribas la confirmación de borrado en una demostración.
+### Bloque C: Simulación de fallo (Desconexión de disco en caliente)
+1. Expulsas el disco `/dev/sdb`:
+   ```bash
+   sudo mdadm --manage /dev/md127 --set-faulty /dev/sdb
+   sudo mdadm --manage /dev/md127 --remove /dev/sdb
+   ```
+2. Consultas el estado degradado con tu script:
+   ```bash
+   sudo ./raid1_status.sh
+   ```
+   *(Presionas **ENTER**)*.
+3. **Qué dices:**  
+   > *"Simulamos la falla y desconexión en caliente del primer disco. Al consultar nuevamente, vemos que el RAID pasa a estado 'clean, degraded' con solo 1 disco activo de 2."*
+4. Compruebas que el sistema sigue operando:
+   ```bash
+   cat /srv/raid1/clave.txt
+   echo "LINEA_NUEVA_CON_DISCO_CAIDO" | sudo tee -a /srv/raid1/clave.txt
+   cat /srv/raid1/clave.txt
+   ```
+5. **Qué dices:**  
+   > *"Comprobamos la tolerancia a fallos: podemos seguir leyendo el archivo original y escribiendo nuevas líneas con el disco desconectado sin ninguna interrupción de servicio."*
+6. *(Opcional)* Reincorporas el disco:
+   ```bash
+   sudo mdadm --manage /dev/md127 --add /dev/sdb
+   ```
 
-## Escena 2 — monta un arreglo existente
+---
 
-Abre scripts/raid1_mount.sh.
+### Bloque D: Demostración de Samba (NAS en red)
+1. Ejecutas:
+   ```bash
+   smbclient -L localhost -U alan%686868
+   ```
+2. **Qué dices:**  
+   > *"Aquí comprobamos el servicio NAS con Samba: el recurso compartido `documentos` está montado sobre el almacenamiento RAID y disponible en la red local con permisos restringidos."*
 
-- Selecciona las líneas 15–24. Di: “El script pregunta el dispositivo RAID y una nueva carpeta para montarlo. Antes de actuar, imprime el comando y solicita MOUNT_EXISTING_ARRAY.”
-- Selecciona las líneas 42–66. Di: “El bloque real exige sudo, revisa que el montaje sea una ruta absoluta, comprueba que no se esté usando ya y no permite ocultar archivos que existan dentro de la carpeta.”
+---
 
-Ejecuta:
+### Bloque E: Prueba de Impresión en Red con Prioridad
+1. Ejecutas tu script de impresión:
+   ```bash
+   ./print_job.sh
+   ```
+   - Cola: `aula_prioridad`
+   - Prioridad: `80`
+   - Archivo: `/srv/raid1/clave.txt` *(o `../README.md`)*
+   - Confirmación: `SEND_FILE_TO_PRINTER`
+2. Verificas con:
+   ```bash
+   lpstat -t
+   ```
+3. **Qué dices:**  
+   > *"Por último, enviamos un trabajo a la cola compartida `aula_prioridad` con prioridad 80 usando nuestro script. El servidor CUPS lo procesó con éxito arrojando el ID de trabajo, y con `lpstat -t` comprobamos que el planificador y las colas compartidas están operando por TCP/IP en el puerto 631."*
 
-~~~bash
-bash scripts/raid1_mount.sh
-~~~
+---
 
-Deja los valores predeterminados o escribe un dispositivo ficticio y pulsa Enter en la confirmación. Di: “Solo estoy revisando el plan. En la práctica real se elegiría el RAID que ya tiene un sistema de archivos y un punto de montaje nuevo.”
+## 4. Cierre frente a la cámara (30 seg)
+*Mirando a la cámara:*
 
-## Escena 3 — consulta el estado RAID
-
-Abre scripts/raid1_status.sh y selecciona las líneas 4–17. Di:
-
-“Este script pregunta la ruta del arreglo, valida que esté bajo /dev/md y ejecuta mdadm --detail. Es una consulta de solo lectura; no crea ni reconstruye discos.”
-
-En Terminal escribe:
-
-~~~bash
-bash scripts/raid1_status.sh
-~~~
-
-Escribe /dev/md/unidad3 si el arreglo de laboratorio ya existe. Muestra los dos dispositivos y el estado activo. Si no creaste el RAID, di que el comando necesita un arreglo real para producir ese estado; no presentes una simulación como si fuera un RAID activo.
-
-## Escena 4 — configura el recurso compartido Samba
-
-Abre scripts/configurar_samba.sh.
-
-- Selecciona las líneas 13–27. Di: “El asistente pregunta nombre del recurso, ruta dentro de /srv/raid1, grupo Linux y subred autorizada. El recurso no admite invitados. Si pulso Enter en la última pregunta, solo se enseña la simulación.”
-- Selecciona las líneas 34–47. Di: “El script valida el nombre, la ruta y el rango IPv4. También resuelve enlaces simbólicos para impedir que una ruta bajo /srv/raid1 termine apuntando fuera del arreglo. Comprueba que el RAID esté montado y que el grupo exista.”
-- Selecciona las líneas 67–84. Di: “Primero crea una copia temporal del archivo y la valida con testparm. Después guarda el archivo activo, prepara los permisos del grupo y recarga smbd. Si la recarga falla, restaura el archivo previo.”
-
-En Terminal ejecuta:
-
-~~~bash
-bash scripts/configurar_samba.sh
-~~~
-
-Responde con la carpeta del RAID, un grupo existente y la subred de tu VM. Pulsa Enter en la confirmación. Di: “El recurso muestra nombre, ruta, grupo y rango permitidos. No se modificó Samba porque elegí simular.”
-
-Para aplicar este punto en la VM, el RAID debe estar montado en /srv/raid1, el grupo debe existir y los usuarios de prueba deben tener cuenta Linux y Samba. Escribe APLICAR_SAMBA solo después de revisar el plan y el respaldo que conservará el script.
-
-## Escena 5 — conecta un cliente Ubuntu a Samba
-
-Abre scripts/montar_samba.sh.
-
-- Selecciona las líneas 12–30. Di: “El cliente pregunta la IP del servidor, nombre del recurso, carpeta local nueva y usuario. Si no se confirma, termina sin pedir la contraseña.”
-- Selecciona las líneas 34–48. Di: “Después de confirmar y comprobar permisos, lee la contraseña sin mostrarla, crea un archivo de credenciales temporal con permisos privados y prepara una carpeta nueva de montaje.”
-- Selecciona las líneas 50–59. Di: “mount.cifs conecta al servidor. Si falla, se limpia el directorio creado; si funciona, se elimina el archivo temporal de contraseña.”
-
-Ejecuta:
-
-~~~bash
-bash scripts/montar_samba.sh
-~~~
-
-Escribe la IP de la VM servidor, el recurso y un punto de montaje de laboratorio. Pulsa Enter en la confirmación. Di: “La simulación no solicita contraseña ni monta la carpeta. Para una conexión real, primero se aplica Samba en el servidor y luego se confirma este montaje en el cliente.”
-
-## Escena 6 — comparte la impresora por IPP y subred
-
-Abre scripts/configurar_cups_red.sh.
-
-- Selecciona las líneas 10–28. Di: “El script pregunta la dirección IPv4 del servidor y el rango CIDR autorizado. Muestra que abrirá el puerto IPP 631 para esa red, manteniendo cerrada la administración remota. La frase APLICAR_CUPS_RED es obligatoria para cambiar el servicio.”
-- Selecciona las líneas 41–66. Di: “Se genera una copia candidata del archivo cupsd.conf. El bloque de acceso permite localhost y el rango especificado; los demás equipos quedan fuera. También se activan la publicación y el uso compartido de impresoras.”
-- Selecciona las líneas 68–77. Di: “cupsd -t valida la sintaxis antes de reemplazar la configuración. El archivo anterior se respalda y, si systemctl no puede reiniciar CUPS, se restaura ese respaldo.”
-
-En Terminal inicia:
-
-~~~bash
-bash scripts/configurar_cups_red.sh
-~~~
-
-Escribe la IP real asignada a Ubuntu y el rango LAN que usará el laboratorio. Pulsa Enter en la confirmación. Di: “El plan quedó visible y CUPS no se cambió. El puerto no se deja abierto a cualquier red.”
-
-## Escena 7 — crea las colas y explica la prioridad
-
-Abre scripts/print_queues.sh y selecciona las líneas 1–30. Di:
-
-“El asistente pregunta la IP de la impresora y presenta dos colas: aula_normal y aula_prioridad. Usa el método IPP Everywhere, que no requiere descargar un controlador propietario para una impresora compatible. Antes de invocar lpadmin muestra el resultado esperado y pide CHANGE_CUPS_QUEUES.”
-
-Ejecuta:
-
-~~~bash
-bash scripts/print_queues.sh
-~~~
-
-Escribe la IP de la impresora de laboratorio y pulsa Enter en la confirmación. Di: “La simulación enseña los comandos de lpadmin sin modificar CUPS. En una instalación real se revisaría que la IP responda y que la impresora admita IPP Everywhere.”
-
-## Escena 8 — envía un archivo con prioridad elegida
-
-Abre scripts/print_job.sh.
-
-- Selecciona las líneas 1–31. Di: “El script pide la cola, la prioridad del trabajo de 1 a 100 y el archivo que se imprimirá. El número mayor tiene prioridad mayor dentro de la cola.”
-- Selecciona las líneas 52–60. Di: “Primero se presenta el comando lp con la cola, la prioridad y el archivo. Solo se envía si se escribe SEND_FILE_TO_PRINTER.”
-
-Ejecuta:
-
-~~~bash
-bash scripts/print_job.sh
-~~~
-
-Elige un archivo de texto de laboratorio, una cola y una prioridad; pulsa Enter en la confirmación. Di: “El comando se mostró, pero no envié nada. Para demostrar impresión real, tendría que confirmar en la VM conectada a la impresora y mostrar el trabajo en lpstat.”
-
-## Escena 9 — ejecuta las pruebas sin tocar el equipo
-
-En Terminal escribe:
-
-~~~bash
-bash tests/test_interactive.sh
-bash tests/test_tarea33.sh
-~~~
-
-Di: “Las pruebas sustituyen mdadm, mount y lp por comandos falsos y usan entradas de práctica. Verifican que los scripts pregunten datos, simulen sin confirmar y rechacen errores. No crean un RAID, no conectan recursos y no mandan páginas a imprimir.”
-
-## Cierre
-
-Di: “Tarea 3.3 tiene un script independiente para crear y consultar el RAID, montar el volumen, preparar y montar Samba, abrir la impresión CUPS solo a la subred autorizada, crear las colas y mandar un trabajo con prioridad. Durante esta grabación puedo mostrar todas las simulaciones. La reconstrucción de disco y una impresión real se graban después de preparar discos virtuales vacíos y una impresora de laboratorio dentro de Ubuntu.”
+> "En conclusión, logramos cubrir todos los requerimientos de la Tarea 3.3: la configuración, persistencia y tolerancia a fallos de un arreglo RAID 1, el almacenamiento compartido en red con Samba y la administración de colas de impresión TCP/IP con prioridades en CUPS. Todos los scripts, configuraciones y bitácoras se encuentran en el repositorio de GitHub y en el reporte técnico entregado en Teams. Muchas gracias."
